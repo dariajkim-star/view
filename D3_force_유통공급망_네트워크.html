@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D3-force 유통 공급망 네트워크</title>
+
+  <!-- D3.js v7 -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #f7f9fc;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --border: #d9e0ea;
+      --link: #a7b0c0;
+      --farm: #4caf72;
+      --depot: #f0a33a;
+      --wholesale: #6d7fe8;
+      --channel: #d75c8a;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family:
+        Pretendard, "Noto Sans KR", "Apple SD Gothic Neo",
+        system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+    }
+
+    .header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+    }
+
+    .title-wrap p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .chart-wrap {
+      position: relative;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 50% 42%, #ffffff 0%, #f7f9fc 72%);
+    }
+
+    #network {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #network:active {
+      cursor: grabbing;
+    }
+
+    .link {
+      stroke: var(--link);
+      stroke-opacity: 0.48;
+    }
+
+    .node {
+      stroke: #ffffff;
+      stroke-width: 1.8px;
+      cursor: grab;
+      transition: stroke-width 120ms ease;
+    }
+
+    .node:hover {
+      stroke-width: 3px;
+    }
+
+    .node-label {
+      pointer-events: none;
+      fill: #344054;
+      font-size: 10px;
+      font-weight: 650;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.92);
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+
+    .flow-label {
+      pointer-events: none;
+      fill: #98a2b3;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+
+    .tooltip {
+      position: absolute;
+      z-index: 20;
+      min-width: 170px;
+      max-width: 260px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+      font-size: 12px;
+      line-height: 1.55;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 100ms ease, transform 100ms ease;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .hint {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px;
+      }
+
+      .legend {
+        justify-content: flex-start;
+      }
+
+      .title-wrap h1 {
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>유통 공급망 D3-force 네트워크</h1>
+        <p>농장 → 집하장 → 도매시장 → 판매채널 · 노드를 드래그하고 화면을 확대·이동할 수 있습니다.</p>
+      </div>
+
+      <div class="legend" aria-label="노드 유형 범례">
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--farm)"></span>농장
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--depot)"></span>집하장
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--wholesale)"></span>도매시장
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--channel)"></span>판매채널
+        </span>
+      </div>
+    </header>
+
+    <section class="chart-wrap">
+      <svg
+        id="network"
+        role="img"
+        aria-label="농장, 집하장, 도매시장, 판매채널을 연결한 유통 공급망 네트워크"
+      ></svg>
+
+      <div id="tooltip" class="tooltip" aria-hidden="true"></div>
+      <div class="hint">노드 드래그 · 휠 확대/축소 · 빈 공간 드래그로 이동</div>
+    </section>
+  </main>
+
+  <script>
+    // 첨부 JSON 데이터를 코드 안에 직접 삽입
+    const graphData = {
+  "nodes": [
+    {
+      "id": "논산집하장",
+      "type": "depot",
+      "label": "논산집하장"
+    },
+    {
+      "id": "진주집하장",
+      "type": "depot",
+      "label": "진주집하장"
+    },
+    {
+      "id": "담양집하장",
+      "type": "depot",
+      "label": "담양집하장"
+    },
+    {
+      "id": "완주집하장",
+      "type": "depot",
+      "label": "완주집하장"
+    },
+    {
+      "id": "밀양집하장",
+      "type": "depot",
+      "label": "밀양집하장"
+    },
+    {
+      "id": "농장01",
+      "type": "farm",
+      "label": "농장01",
+      "yield_kg": 14858.3
+    },
+    {
+      "id": "농장02",
+      "type": "farm",
+      "label": "농장02",
+      "yield_kg": 17157.7
+    },
+    {
+      "id": "농장03",
+      "type": "farm",
+      "label": "농장03",
+      "yield_kg": 14299.1
+    },
+    {
+      "id": "농장04",
+      "type": "farm",
+      "label": "농장04",
+      "yield_kg": 17881.5
+    },
+    {
+      "id": "농장05",
+      "type": "farm",
+      "label": "농장05",
+      "yield_kg": 17655.5
+    },
+    {
+      "id": "농장06",
+      "type": "farm",
+      "label": "농장06",
+      "yield_kg": 14668.6
+    },
+    {
+      "id": "농장07",
+      "type": "farm",
+      "label": "농장07",
+      "yield_kg": 14611.3
+    },
+    {
+      "id": "농장08",
+      "type": "farm",
+      "label": "농장08",
+      "yield_kg": 14808.6
+    },
+    {
+      "id": "농장09",
+      "type": "farm",
+      "label": "농장09",
+      "yield_kg": 17572.0
+    },
+    {
+      "id": "농장10",
+      "type": "farm",
+      "label": "농장10",
+      "yield_kg": 13568.7
+    },
+    {
+      "id": "농장11",
+      "type": "farm",
+      "label": "농장11",
+      "yield_kg": 16922.1
+    },
+    {
+      "id": "농장12",
+      "type": "farm",
+      "label": "농장12",
+      "yield_kg": 14057.0
+    },
+    {
+      "id": "농장13",
+      "type": "farm",
+      "label": "농장13",
+      "yield_kg": 17657.8
+    },
+    {
+      "id": "농장14",
+      "type": "farm",
+      "label": "농장14",
+      "yield_kg": 17917.2
+    },
+    {
+      "id": "농장15",
+      "type": "farm",
+      "label": "농장15",
+      "yield_kg": 15471.4
+    },
+    {
+      "id": "농장16",
+      "type": "farm",
+      "label": "농장16",
+      "yield_kg": 15703.0
+    },
+    {
+      "id": "농장17",
+      "type": "farm",
+      "label": "농장17",
+      "yield_kg": 17962.1
+    },
+    {
+      "id": "농장18",
+      "type": "farm",
+      "label": "농장18",
+      "yield_kg": 15853.0
+    },
+    {
+      "id": "농장19",
+      "type": "farm",
+      "label": "농장19",
+      "yield_kg": 17066.5
+    },
+    {
+      "id": "농장20",
+      "type": "farm",
+      "label": "농장20",
+      "yield_kg": 14239.2
+    },
+    {
+      "id": "농장21",
+      "type": "farm",
+      "label": "농장21",
+      "yield_kg": 18115.5
+    },
+    {
+      "id": "농장22",
+      "type": "farm",
+      "label": "농장22",
+      "yield_kg": 15786.4
+    },
+    {
+      "id": "농장23",
+      "type": "farm",
+      "label": "농장23",
+      "yield_kg": 14017.4
+    },
+    {
+      "id": "농장24",
+      "type": "farm",
+      "label": "농장24",
+      "yield_kg": 16585.3
+    },
+    {
+      "id": "농장25",
+      "type": "farm",
+      "label": "농장25",
+      "yield_kg": 16822.5
+    },
+    {
+      "id": "농장26",
+      "type": "farm",
+      "label": "농장26",
+      "yield_kg": 17521.5
+    },
+    {
+      "id": "농장27",
+      "type": "farm",
+      "label": "농장27",
+      "yield_kg": 17834.4
+    },
+    {
+      "id": "농장28",
+      "type": "farm",
+      "label": "농장28",
+      "yield_kg": 13855.8
+    },
+    {
+      "id": "농장29",
+      "type": "farm",
+      "label": "농장29",
+      "yield_kg": 17803.2
+    },
+    {
+      "id": "농장30",
+      "type": "farm",
+      "label": "농장30",
+      "yield_kg": 18079.3
+    },
+    {
+      "id": "농장31",
+      "type": "farm",
+      "label": "농장31",
+      "yield_kg": 15898.4
+    },
+    {
+      "id": "농장32",
+      "type": "farm",
+      "label": "농장32",
+      "yield_kg": 14633.4
+    },
+    {
+      "id": "농장33",
+      "type": "farm",
+      "label": "농장33",
+      "yield_kg": 15038.6
+    },
+    {
+      "id": "농장34",
+      "type": "farm",
+      "label": "농장34",
+      "yield_kg": 16951.2
+    },
+    {
+      "id": "농장35",
+      "type": "farm",
+      "label": "농장35",
+      "yield_kg": 17788.1
+    },
+    {
+      "id": "농장36",
+      "type": "farm",
+      "label": "농장36",
+      "yield_kg": 13342.7
+    },
+    {
+      "id": "농장37",
+      "type": "farm",
+      "label": "농장37",
+      "yield_kg": 18025.2
+    },
+    {
+      "id": "농장38",
+      "type": "farm",
+      "label": "농장38",
+      "yield_kg": 15373.8
+    },
+    {
+      "id": "농장39",
+      "type": "farm",
+      "label": "농장39",
+      "yield_kg": 18084.0
+    },
+    {
+      "id": "농장40",
+      "type": "farm",
+      "label": "농장40",
+      "yield_kg": 13620.5
+    },
+    {
+      "id": "농장41",
+      "type": "farm",
+      "label": "농장41",
+      "yield_kg": 14732.0
+    },
+    {
+      "id": "농장42",
+      "type": "farm",
+      "label": "농장42",
+      "yield_kg": 15218.8
+    },
+    {
+      "id": "농장43",
+      "type": "farm",
+      "label": "농장43",
+      "yield_kg": 17943.7
+    },
+    {
+      "id": "농장44",
+      "type": "farm",
+      "label": "농장44",
+      "yield_kg": 13527.7
+    },
+    {
+      "id": "농장45",
+      "type": "farm",
+      "label": "농장45",
+      "yield_kg": 14742.8
+    },
+    {
+      "id": "농장46",
+      "type": "farm",
+      "label": "농장46",
+      "yield_kg": 15316.8
+    },
+    {
+      "id": "농장47",
+      "type": "farm",
+      "label": "농장47",
+      "yield_kg": 16512.7
+    },
+    {
+      "id": "농장48",
+      "type": "farm",
+      "label": "농장48",
+      "yield_kg": 15484.6
+    },
+    {
+      "id": "농장49",
+      "type": "farm",
+      "label": "농장49",
+      "yield_kg": 13818.5
+    },
+    {
+      "id": "농장50",
+      "type": "farm",
+      "label": "농장50",
+      "yield_kg": 13111.3
+    },
+    {
+      "id": "A도매시장",
+      "type": "wholesale",
+      "label": "A도매시장"
+    },
+    {
+      "id": "B도매시장",
+      "type": "wholesale",
+      "label": "B도매시장"
+    },
+    {
+      "id": "대형마트",
+      "type": "channel",
+      "label": "대형마트"
+    },
+    {
+      "id": "온라인몰",
+      "type": "channel",
+      "label": "온라인몰"
+    },
+    {
+      "id": "전통시장",
+      "type": "channel",
+      "label": "전통시장"
+    }
+  ],
+  "edges": [
+    {
+      "source": "농장01",
+      "target": "담양집하장",
+      "weight": 14858.3,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장02",
+      "target": "밀양집하장",
+      "weight": 17157.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장03",
+      "target": "밀양집하장",
+      "weight": 14299.1,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장04",
+      "target": "담양집하장",
+      "weight": 17881.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장05",
+      "target": "진주집하장",
+      "weight": 17655.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장06",
+      "target": "완주집하장",
+      "weight": 14668.6,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장07",
+      "target": "완주집하장",
+      "weight": 14611.3,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장08",
+      "target": "완주집하장",
+      "weight": 14808.6,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장09",
+      "target": "논산집하장",
+      "weight": 17572.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장10",
+      "target": "진주집하장",
+      "weight": 13568.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장11",
+      "target": "진주집하장",
+      "weight": 16922.1,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장12",
+      "target": "완주집하장",
+      "weight": 14057.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장13",
+      "target": "담양집하장",
+      "weight": 17657.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장14",
+      "target": "완주집하장",
+      "weight": 17917.2,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장15",
+      "target": "밀양집하장",
+      "weight": 15471.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장16",
+      "target": "논산집하장",
+      "weight": 15703.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장17",
+      "target": "진주집하장",
+      "weight": 17962.1,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장18",
+      "target": "논산집하장",
+      "weight": 15853.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장19",
+      "target": "논산집하장",
+      "weight": 17066.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장20",
+      "target": "진주집하장",
+      "weight": 14239.2,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장21",
+      "target": "담양집하장",
+      "weight": 18115.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장22",
+      "target": "논산집하장",
+      "weight": 15786.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장23",
+      "target": "담양집하장",
+      "weight": 14017.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장24",
+      "target": "밀양집하장",
+      "weight": 16585.3,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장25",
+      "target": "진주집하장",
+      "weight": 16822.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장26",
+      "target": "논산집하장",
+      "weight": 17521.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장27",
+      "target": "완주집하장",
+      "weight": 17834.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장28",
+      "target": "진주집하장",
+      "weight": 13855.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장29",
+      "target": "논산집하장",
+      "weight": 17803.2,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장30",
+      "target": "담양집하장",
+      "weight": 18079.3,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장31",
+      "target": "담양집하장",
+      "weight": 15898.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장32",
+      "target": "완주집하장",
+      "weight": 14633.4,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장33",
+      "target": "담양집하장",
+      "weight": 15038.6,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장34",
+      "target": "진주집하장",
+      "weight": 16951.2,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장35",
+      "target": "밀양집하장",
+      "weight": 17788.1,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장36",
+      "target": "밀양집하장",
+      "weight": 13342.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장37",
+      "target": "논산집하장",
+      "weight": 18025.2,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장38",
+      "target": "담양집하장",
+      "weight": 15373.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장39",
+      "target": "완주집하장",
+      "weight": 18084.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장40",
+      "target": "밀양집하장",
+      "weight": 13620.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장41",
+      "target": "밀양집하장",
+      "weight": 14732.0,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장42",
+      "target": "진주집하장",
+      "weight": 15218.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장43",
+      "target": "논산집하장",
+      "weight": 17943.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장44",
+      "target": "밀양집하장",
+      "weight": 13527.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장45",
+      "target": "진주집하장",
+      "weight": 14742.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장46",
+      "target": "논산집하장",
+      "weight": 15316.8,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장47",
+      "target": "완주집하장",
+      "weight": 16512.7,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장48",
+      "target": "완주집하장",
+      "weight": 15484.6,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장49",
+      "target": "밀양집하장",
+      "weight": 13818.5,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "농장50",
+      "target": "담양집하장",
+      "weight": 13111.3,
+      "type": "farm_to_depot"
+    },
+    {
+      "source": "논산집하장",
+      "target": "A도매시장",
+      "weight": 89815.9,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "논산집하장",
+      "target": "B도매시장",
+      "weight": 78775.2,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "진주집하장",
+      "target": "A도매시장",
+      "weight": 95936.4,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "진주집하장",
+      "target": "B도매시장",
+      "weight": 62002.4,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "담양집하장",
+      "target": "A도매시장",
+      "weight": 94853.0,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "담양집하장",
+      "target": "B도매시장",
+      "weight": 65178.8,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "완주집하장",
+      "target": "A도매시장",
+      "weight": 72108.6,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "완주집하장",
+      "target": "B도매시장",
+      "weight": 86503.1,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "밀양집하장",
+      "target": "A도매시장",
+      "weight": 77149.0,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "밀양집하장",
+      "target": "B도매시장",
+      "weight": 73194.0,
+      "type": "depot_to_wholesale"
+    },
+    {
+      "source": "A도매시장",
+      "target": "대형마트",
+      "weight": 193438.3,
+      "type": "wholesale_to_channel"
+    },
+    {
+      "source": "A도매시장",
+      "target": "온라인몰",
+      "weight": 150452.0,
+      "type": "wholesale_to_channel"
+    },
+    {
+      "source": "A도매시장",
+      "target": "전통시장",
+      "weight": 85972.6,
+      "type": "wholesale_to_channel"
+    },
+    {
+      "source": "B도매시장",
+      "target": "대형마트",
+      "weight": 164544.1,
+      "type": "wholesale_to_channel"
+    },
+    {
+      "source": "B도매시장",
+      "target": "온라인몰",
+      "weight": 127978.7,
+      "type": "wholesale_to_channel"
+    },
+    {
+      "source": "B도매시장",
+      "target": "전통시장",
+      "weight": 73130.7,
+      "type": "wholesale_to_channel"
+    }
+  ]
+};
+
+    const svg = d3.select("#network");
+    const tooltip = d3.select("#tooltip");
+    const chartWrap = document.querySelector(".chart-wrap");
+
+    const colorByType = {
+      farm: "#4caf72",
+      depot: "#f0a33a",
+      wholesale: "#6d7fe8",
+      channel: "#d75c8a"
+    };
+
+    const typeName = {
+      farm: "농장",
+      depot: "집하장",
+      wholesale: "도매시장",
+      channel: "판매채널"
+    };
+
+    const typeOrder = {
+      farm: 0,
+      depot: 1,
+      wholesale: 2,
+      channel: 3
+    };
+
+    // D3 forceLink가 source/target을 객체로 바꾸므로 복사본을 사용
+    const nodes = graphData.nodes.map(d => ({ ...d }));
+    const links = graphData.edges.map(d => ({ ...d }));
+
+    const root = svg.append("g");
+
+    const linkLayer = root.append("g")
+      .attr("aria-label", "연결선");
+
+    const nodeLayer = root.append("g")
+      .attr("aria-label", "노드");
+
+    const labelLayer = root.append("g")
+      .attr("aria-label", "노드 이름");
+
+    const flowLayer = root.append("g")
+      .attr("aria-label", "공급망 단계");
+
+    const weightExtent = d3.extent(links, d => d.weight);
+
+    const linkWidth = d3.scaleSqrt()
+      .domain(weightExtent)
+      .range([0.7, 4.5]);
+
+    const farmYieldExtent = d3.extent(
+      nodes.filter(d => d.type === "farm"),
+      d => d.yield_kg
+    );
+
+    const farmRadius = d3.scaleSqrt()
+      .domain(farmYieldExtent)
+      .range([5, 9]);
+
+    function nodeRadius(d) {
+      if (d.type === "farm") return farmRadius(d.yield_kg);
+      if (d.type === "depot") return 13;
+      if (d.type === "wholesale") return 16;
+      return 14;
+    }
+
+    const link = linkLayer
+      .selectAll("line")
+      .data(links)
+      .join("line")
+      .attr("class", "link")
+      .attr("stroke-width", d => linkWidth(d.weight));
+
+    const node = nodeLayer
+      .selectAll("circle")
+      .data(nodes)
+      .join("circle")
+      .attr("class", "node")
+      .attr("r", nodeRadius)
+      .attr("fill", d => colorByType[d.type] || "#98a2b3")
+      .on("mouseenter", showTooltip)
+      .on("mousemove", moveTooltip)
+      .on("mouseleave", hideTooltip);
+
+    const label = labelLayer
+      .selectAll("text")
+      .data(nodes.filter(d => d.type !== "farm"))
+      .join("text")
+      .attr("class", "node-label")
+      .attr("text-anchor", "middle")
+      .attr("dy", d => nodeRadius(d) + 13)
+      .text(d => d.label);
+
+    const simulation = d3.forceSimulation(nodes)
+      .force(
+        "link",
+        d3.forceLink(links)
+          .id(d => d.id)
+          .distance(d => {
+            if (d.type === "farm_to_depot") return 65;
+            if (d.type === "depot_to_wholesale") return 135;
+            return 115;
+          })
+          .strength(d => d.type === "farm_to_depot" ? 0.72 : 0.92)
+      )
+      .force("charge", d3.forceManyBody().strength(d => d.type === "farm" ? -85 : -260))
+      .force("collide", d3.forceCollide().radius(d => nodeRadius(d) + 4).iterations(2))
+      .alphaDecay(0.028)
+      .velocityDecay(0.35)
+      .on("tick", ticked);
+
+    node.call(
+      d3.drag()
+        .on("start", dragStarted)
+        .on("drag", dragged)
+        .on("end", dragEnded)
+    );
+
+    const zoom = d3.zoom()
+      .scaleExtent([0.35, 3.5])
+      .on("zoom", event => {
+        root.attr("transform", event.transform);
+      });
+
+    svg.call(zoom);
+
+    function updateLayout() {
+      const width = Math.max(chartWrap.clientWidth, 320);
+      const height = Math.max(chartWrap.clientHeight, 360);
+
+      svg
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("width", width)
+        .attr("height", height);
+
+      const left = width * 0.13;
+      const right = width * 0.87;
+      const stageX = d3.scalePoint()
+        .domain([0, 1, 2, 3])
+        .range([left, right]);
+
+      simulation
+        .force("x", d3.forceX(d => stageX(typeOrder[d.type])).strength(d => d.type === "farm" ? 0.13 : 0.42))
+        .force("y", d3.forceY(height / 2).strength(d => d.type === "farm" ? 0.025 : 0.075))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .alpha(0.8)
+        .restart();
+
+      flowLayer
+        .selectAll("text")
+        .data([
+          { key: "farm", x: stageX(0), text: "농장" },
+          { key: "depot", x: stageX(1), text: "집하장" },
+          { key: "wholesale", x: stageX(2), text: "도매시장" },
+          { key: "channel", x: stageX(3), text: "판매채널" }
+        ], d => d.key)
+        .join("text")
+        .attr("class", "flow-label")
+        .attr("text-anchor", "middle")
+        .attr("x", d => d.x)
+        .attr("y", 26)
+        .text(d => d.text);
+    }
+
+    function ticked() {
+      link
+        .attr("x1", d => d.source.x)
+        .attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x)
+        .attr("y2", d => d.target.y);
+
+      node
+        .attr("cx", d => d.x)
+        .attr("cy", d => d.y);
+
+      label
+        .attr("x", d => d.x)
+        .attr("y", d => d.y);
+    }
+
+    function dragStarted(event, d) {
+      if (!event.active) simulation.alphaTarget(0.22).restart();
+      d.fx = d.x;
+      d.fy = d.y;
+    }
+
+    function dragged(event, d) {
+      d.fx = event.x;
+      d.fy = event.y;
+    }
+
+    function dragEnded(event, d) {
+      if (!event.active) simulation.alphaTarget(0);
+      d.fx = null;
+      d.fy = null;
+    }
+
+    function showTooltip(event, d) {
+      const connectedCount = links.filter(link => {
+        const sourceId = typeof link.source === "object" ? link.source.id : link.source;
+        const targetId = typeof link.target === "object" ? link.target.id : link.target;
+        return sourceId === d.id || targetId === d.id;
+      }).length;
+
+      const yieldText = Number.isFinite(d.yield_kg)
+        ? `<div>수확량: <b>${d3.format(",.1f")(d.yield_kg)} kg</b></div>`
+        : "";
+
+      tooltip
+        .html(`
+          <strong>${d.label}</strong>
+          <div>유형: ${typeName[d.type] || d.type}</div>
+          ${yieldText}
+          <div>연결 수: ${connectedCount}개</div>
+        `)
+        .classed("visible", true)
+        .attr("aria-hidden", "false");
+
+      moveTooltip(event);
+    }
+
+    function moveTooltip(event) {
+      const wrapRect = chartWrap.getBoundingClientRect();
+      const tooltipNode = tooltip.node();
+      const tooltipWidth = tooltipNode.offsetWidth || 180;
+      const tooltipHeight = tooltipNode.offsetHeight || 90;
+
+      let x = event.clientX - wrapRect.left + 14;
+      let y = event.clientY - wrapRect.top + 14;
+
+      if (x + tooltipWidth > wrapRect.width - 8) {
+        x = event.clientX - wrapRect.left - tooltipWidth - 14;
+      }
+
+      if (y + tooltipHeight > wrapRect.height - 8) {
+        y = event.clientY - wrapRect.top - tooltipHeight - 14;
+      }
+
+      tooltip
+        .style("left", `${Math.max(8, x)}px`)
+        .style("top", `${Math.max(8, y)}px`);
+    }
+
+    function hideTooltip() {
+      tooltip
+        .classed("visible", false)
+        .attr("aria-hidden", "true");
+    }
+
+    const resizeObserver = new ResizeObserver(updateLayout);
+    resizeObserver.observe(chartWrap);
+    updateLayout();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>농장 위치 데이터 Tabulator 표</title>
+
+  <!-- Tabulator 5.5 CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.5.2/dist/css/tabulator.min.css"
+  />
+
+  <!-- Tabulator 5.5 JavaScript -->
+  <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@5.5.2/dist/js/tabulator.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --background: #f4f7fb;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --border: #d8e0eb;
+      --accent: #3568d4;
+      --accent-dark: #2855b4;
+      --yield-start: 96%;
+      --yield-end: 42%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(53, 104, 212, 0.08), transparent 32%),
+        var(--background);
+      font-family:
+        Pretendard,
+        "Noto Sans KR",
+        "Apple SD Gothic Neo",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1380px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 52px;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: clamp(25px, 4vw, 38px);
+      line-height: 1.18;
+      letter-spacing: -0.045em;
+    }
+
+    .title-wrap p {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .summary-chip {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .summary-chip strong {
+      color: var(--text);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(240px, 460px) auto;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 10px 30px rgba(16, 24, 40, 0.07);
+    }
+
+    .search-group label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    #farmSearch {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      transition:
+        border-color 140ms ease,
+        box-shadow 140ms ease;
+    }
+
+    #farmSearch:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(53, 104, 212, 0.13);
+    }
+
+    #clearSearch {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      color: var(--text);
+      background: #ffffff;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    #clearSearch:hover {
+      background: #f3f6fa;
+    }
+
+    .yield-legend {
+      display: grid;
+      gap: 6px;
+      justify-items: end;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-bar {
+      width: 190px;
+      height: 10px;
+      border: 1px solid rgba(23, 32, 51, 0.08);
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        hsl(143 48% var(--yield-start)),
+        hsl(143 56% var(--yield-end))
+      );
+    }
+
+    .legend-values {
+      display: flex;
+      justify-content: space-between;
+      width: 190px;
+    }
+
+    .table-shell {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 14px 36px rgba(16, 24, 40, 0.08);
+    }
+
+    #farm-table {
+      width: 100%;
+    }
+
+    .table-status {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Tabulator custom styling */
+    .tabulator {
+      border: 0;
+      background: #ffffff;
+      font-size: 13px;
+    }
+
+    .tabulator .tabulator-header {
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      background: #f7f9fc;
+      font-weight: 800;
+    }
+
+    .tabulator .tabulator-header .tabulator-col {
+      border-right: 1px solid #e7ebf1;
+      background: #f7f9fc;
+    }
+
+    .tabulator .tabulator-header .tabulator-col:hover {
+      background: #eef3f9;
+    }
+
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+      padding: 12px 10px;
+    }
+
+    .tabulator-row {
+      min-height: 44px;
+      border-bottom: 1px solid #edf0f5;
+      background: #ffffff;
+    }
+
+    .tabulator-row:nth-child(even) {
+      background: #fbfcfe;
+    }
+
+    .tabulator-row:hover {
+      background: #f3f7fd;
+    }
+
+    .tabulator-row .tabulator-cell {
+      display: inline-flex;
+      align-items: center;
+      border-right: 1px solid #eef1f5;
+      padding: 10px;
+    }
+
+    .tabulator-row .tabulator-cell.avg-yield-cell {
+      justify-content: flex-end;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabulator .tabulator-footer {
+      border-top: 1px solid var(--border);
+      background: #f7f9fc;
+    }
+
+    .tabulator .tabulator-footer .tabulator-page {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .tabulator .tabulator-footer .tabulator-page.active {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: var(--accent);
+    }
+
+    .tabulator .tabulator-footer .tabulator-page:not(.disabled):hover {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: var(--accent-dark);
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 18px, 1380px);
+        padding-top: 18px;
+      }
+
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .summary {
+        justify-content: flex-start;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .yield-legend {
+        justify-items: start;
+      }
+
+      .table-status {
+        flex-direction: column;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>농장 위치 및 생산 데이터</h1>
+        <p>
+          컬럼 헤더를 클릭하면 오름차순·내림차순으로 정렬돼.
+          평균 수확량은 값이 높을수록 더 진한 초록색으로 표시된다.
+        </p>
+      </div>
+
+      <div class="summary" aria-label="데이터 요약">
+        <span class="summary-chip">농장 <strong>50개</strong></span>
+        <span class="summary-chip">
+          평균 수확량 범위
+          <strong>35.82–49.50kg</strong>
+        </span>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="표 검색 및 범례">
+      <div class="search-group">
+        <label for="farmSearch">농장명 검색</label>
+
+        <div class="search-row">
+          <input
+            id="farmSearch"
+            type="search"
+            placeholder="예: 완주01농장"
+            autocomplete="off"
+          />
+
+          <button id="clearSearch" type="button">초기화</button>
+        </div>
+      </div>
+
+      <div class="yield-legend" aria-label="평균 수확량 색상 범례">
+        <span>avg_yield_kg 배경 농도</span>
+        <div class="legend-bar"></div>
+        <div class="legend-values">
+          <span>35.82kg</span>
+          <span>49.50kg</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-shell">
+      <div id="farm-table" aria-label="농장 위치 데이터 표"></div>
+    </section>
+
+    <div class="table-status" aria-live="polite">
+      <span id="resultStatus">전체 50개 농장</span>
+      <span>헤더 클릭으로 정렬 · 검색은 farm_name 기준</span>
+    </div>
+  </main>
+
+  <script>
+    // 첨부 CSV 데이터를 코드 안에 직접 삽입
+    const farmData = [
+  {
+    "farm_id": 1,
+    "farm_name": "완주01농장",
+    "region": "완주 (전북)",
+    "latitude": 35.89314,
+    "longitude": 127.1144,
+    "avg_yield_kg": 40.6,
+    "total_yield_kg": 14858.3,
+    "pest_events": 11,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 2,
+    "farm_name": "밀양02농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.47679,
+    "longitude": 128.7207,
+    "avg_yield_kg": 46.88,
+    "total_yield_kg": 17157.7,
+    "pest_events": 14,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 3,
+    "farm_name": "논산03농장",
+    "region": "논산 (충남)",
+    "latitude": 36.20543,
+    "longitude": 127.1097,
+    "avg_yield_kg": 39.07,
+    "total_yield_kg": 14299.1,
+    "pest_events": 13,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 4,
+    "farm_name": "논산04농장",
+    "region": "논산 (충남)",
+    "latitude": 36.22042,
+    "longitude": 127.06604,
+    "avg_yield_kg": 48.86,
+    "total_yield_kg": 17881.5,
+    "pest_events": 11,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 5,
+    "farm_name": "담양05농장",
+    "region": "담양 (전남)",
+    "latitude": 35.31021,
+    "longitude": 126.95622,
+    "avg_yield_kg": 48.24,
+    "total_yield_kg": 17655.5,
+    "pest_events": 18,
+    "disease_events": 20
+  },
+  {
+    "farm_id": 6,
+    "farm_name": "완주06농장",
+    "region": "완주 (전북)",
+    "latitude": 35.93014,
+    "longitude": 127.15532,
+    "avg_yield_kg": 40.08,
+    "total_yield_kg": 14668.6,
+    "pest_events": 24,
+    "disease_events": 7
+  },
+  {
+    "farm_id": 7,
+    "farm_name": "진주07농장",
+    "region": "진주 (경남)",
+    "latitude": 35.15079,
+    "longitude": 128.11437,
+    "avg_yield_kg": 39.92,
+    "total_yield_kg": 14611.3,
+    "pest_events": 16,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 8,
+    "farm_name": "논산08농장",
+    "region": "논산 (충남)",
+    "latitude": 36.14023,
+    "longitude": 127.13293,
+    "avg_yield_kg": 40.46,
+    "total_yield_kg": 14808.6,
+    "pest_events": 12,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 9,
+    "farm_name": "담양09농장",
+    "region": "담양 (전남)",
+    "latitude": 35.31608,
+    "longitude": 126.97752,
+    "avg_yield_kg": 48.01,
+    "total_yield_kg": 17572.0,
+    "pest_events": 15,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 10,
+    "farm_name": "밀양10농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.54637,
+    "longitude": 128.76933,
+    "avg_yield_kg": 37.07,
+    "total_yield_kg": 13568.7,
+    "pest_events": 19,
+    "disease_events": 13
+  },
+  {
+    "farm_id": 11,
+    "farm_name": "담양11농장",
+    "region": "담양 (전남)",
+    "latitude": 35.30375,
+    "longitude": 126.99504,
+    "avg_yield_kg": 46.24,
+    "total_yield_kg": 16922.1,
+    "pest_events": 16,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 12,
+    "farm_name": "밀양12농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.50578,
+    "longitude": 128.79272,
+    "avg_yield_kg": 38.41,
+    "total_yield_kg": 14057.0,
+    "pest_events": 8,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 13,
+    "farm_name": "담양13농장",
+    "region": "담양 (전남)",
+    "latitude": 35.35555,
+    "longitude": 127.01273,
+    "avg_yield_kg": 48.25,
+    "total_yield_kg": 17657.8,
+    "pest_events": 21,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 14,
+    "farm_name": "완주14농장",
+    "region": "완주 (전북)",
+    "latitude": 35.90857,
+    "longitude": 127.17148,
+    "avg_yield_kg": 48.95,
+    "total_yield_kg": 17917.2,
+    "pest_events": 21,
+    "disease_events": 6
+  },
+  {
+    "farm_id": 15,
+    "farm_name": "완주15농장",
+    "region": "완주 (전북)",
+    "latitude": 35.95113,
+    "longitude": 127.1735,
+    "avg_yield_kg": 42.27,
+    "total_yield_kg": 15471.4,
+    "pest_events": 11,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 16,
+    "farm_name": "진주16농장",
+    "region": "진주 (경남)",
+    "latitude": 35.1576,
+    "longitude": 128.08723,
+    "avg_yield_kg": 42.9,
+    "total_yield_kg": 15703.0,
+    "pest_events": 13,
+    "disease_events": 13
+  },
+  {
+    "farm_id": 17,
+    "farm_name": "진주17농장",
+    "region": "진주 (경남)",
+    "latitude": 35.14653,
+    "longitude": 128.05916,
+    "avg_yield_kg": 49.08,
+    "total_yield_kg": 17962.1,
+    "pest_events": 23,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 18,
+    "farm_name": "진주18농장",
+    "region": "진주 (경남)",
+    "latitude": 35.17234,
+    "longitude": 128.09709,
+    "avg_yield_kg": 43.31,
+    "total_yield_kg": 15853.0,
+    "pest_events": 18,
+    "disease_events": 15
+  },
+  {
+    "farm_id": 19,
+    "farm_name": "담양19농장",
+    "region": "담양 (전남)",
+    "latitude": 35.30045,
+    "longitude": 126.93941,
+    "avg_yield_kg": 46.63,
+    "total_yield_kg": 17066.5,
+    "pest_events": 15,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 20,
+    "farm_name": "논산20농장",
+    "region": "논산 (충남)",
+    "latitude": 36.15698,
+    "longitude": 127.11983,
+    "avg_yield_kg": 38.9,
+    "total_yield_kg": 14239.2,
+    "pest_events": 23,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 21,
+    "farm_name": "밀양21농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.53272,
+    "longitude": 128.7572,
+    "avg_yield_kg": 49.5,
+    "total_yield_kg": 18115.5,
+    "pest_events": 18,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 22,
+    "farm_name": "진주22농장",
+    "region": "진주 (경남)",
+    "latitude": 35.22263,
+    "longitude": 128.12271,
+    "avg_yield_kg": 43.13,
+    "total_yield_kg": 15786.4,
+    "pest_events": 17,
+    "disease_events": 5
+  },
+  {
+    "farm_id": 23,
+    "farm_name": "밀양23농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.5452,
+    "longitude": 128.7816,
+    "avg_yield_kg": 38.3,
+    "total_yield_kg": 14017.4,
+    "pest_events": 22,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 24,
+    "farm_name": "밀양24농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.49865,
+    "longitude": 128.70614,
+    "avg_yield_kg": 45.32,
+    "total_yield_kg": 16585.3,
+    "pest_events": 23,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 25,
+    "farm_name": "진주25농장",
+    "region": "진주 (경남)",
+    "latitude": 35.16708,
+    "longitude": 128.12448,
+    "avg_yield_kg": 45.96,
+    "total_yield_kg": 16822.5,
+    "pest_events": 21,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 26,
+    "farm_name": "논산26농장",
+    "region": "논산 (충남)",
+    "latitude": 36.20369,
+    "longitude": 127.10783,
+    "avg_yield_kg": 47.87,
+    "total_yield_kg": 17521.5,
+    "pest_events": 18,
+    "disease_events": 13
+  },
+  {
+    "farm_id": 27,
+    "farm_name": "밀양27농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.48117,
+    "longitude": 128.75272,
+    "avg_yield_kg": 48.73,
+    "total_yield_kg": 17834.4,
+    "pest_events": 19,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 28,
+    "farm_name": "담양28농장",
+    "region": "담양 (전남)",
+    "latitude": 35.30939,
+    "longitude": 127.03517,
+    "avg_yield_kg": 37.86,
+    "total_yield_kg": 13855.8,
+    "pest_events": 17,
+    "disease_events": 12
+  },
+  {
+    "farm_id": 29,
+    "farm_name": "완주29농장",
+    "region": "완주 (전북)",
+    "latitude": 35.93949,
+    "longitude": 127.18497,
+    "avg_yield_kg": 48.64,
+    "total_yield_kg": 17803.2,
+    "pest_events": 15,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 30,
+    "farm_name": "논산30농장",
+    "region": "논산 (충남)",
+    "latitude": 36.1607,
+    "longitude": 127.07431,
+    "avg_yield_kg": 49.4,
+    "total_yield_kg": 18079.3,
+    "pest_events": 13,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 31,
+    "farm_name": "밀양31농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.45774,
+    "longitude": 128.76767,
+    "avg_yield_kg": 43.44,
+    "total_yield_kg": 15898.4,
+    "pest_events": 14,
+    "disease_events": 14
+  },
+  {
+    "farm_id": 32,
+    "farm_name": "진주32농장",
+    "region": "진주 (경남)",
+    "latitude": 35.14109,
+    "longitude": 128.10153,
+    "avg_yield_kg": 39.98,
+    "total_yield_kg": 14633.4,
+    "pest_events": 25,
+    "disease_events": 15
+  },
+  {
+    "farm_id": 33,
+    "farm_name": "진주33농장",
+    "region": "진주 (경남)",
+    "latitude": 35.15017,
+    "longitude": 128.14718,
+    "avg_yield_kg": 41.09,
+    "total_yield_kg": 15038.6,
+    "pest_events": 16,
+    "disease_events": 14
+  },
+  {
+    "farm_id": 34,
+    "farm_name": "진주34농장",
+    "region": "진주 (경남)",
+    "latitude": 35.17754,
+    "longitude": 128.11393,
+    "avg_yield_kg": 46.31,
+    "total_yield_kg": 16951.2,
+    "pest_events": 14,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 35,
+    "farm_name": "진주35농장",
+    "region": "진주 (경남)",
+    "latitude": 35.19955,
+    "longitude": 128.07153,
+    "avg_yield_kg": 48.6,
+    "total_yield_kg": 17788.1,
+    "pest_events": 20,
+    "disease_events": 14
+  },
+  {
+    "farm_id": 36,
+    "farm_name": "담양36농장",
+    "region": "담양 (전남)",
+    "latitude": 35.33154,
+    "longitude": 126.99198,
+    "avg_yield_kg": 36.46,
+    "total_yield_kg": 13342.7,
+    "pest_events": 18,
+    "disease_events": 17
+  },
+  {
+    "farm_id": 37,
+    "farm_name": "완주37농장",
+    "region": "완주 (전북)",
+    "latitude": 35.87491,
+    "longitude": 127.20709,
+    "avg_yield_kg": 49.25,
+    "total_yield_kg": 18025.2,
+    "pest_events": 26,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 38,
+    "farm_name": "논산38농장",
+    "region": "논산 (충남)",
+    "latitude": 36.19699,
+    "longitude": 127.11818,
+    "avg_yield_kg": 42.0,
+    "total_yield_kg": 15373.8,
+    "pest_events": 13,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 39,
+    "farm_name": "완주39농장",
+    "region": "완주 (전북)",
+    "latitude": 35.94265,
+    "longitude": 127.17524,
+    "avg_yield_kg": 49.41,
+    "total_yield_kg": 18084.0,
+    "pest_events": 22,
+    "disease_events": 12
+  },
+  {
+    "farm_id": 40,
+    "farm_name": "논산40농장",
+    "region": "논산 (충남)",
+    "latitude": 36.16666,
+    "longitude": 127.05925,
+    "avg_yield_kg": 37.21,
+    "total_yield_kg": 13620.5,
+    "pest_events": 19,
+    "disease_events": 13
+  },
+  {
+    "farm_id": 41,
+    "farm_name": "논산41농장",
+    "region": "논산 (충남)",
+    "latitude": 36.18275,
+    "longitude": 127.07054,
+    "avg_yield_kg": 40.25,
+    "total_yield_kg": 14732.0,
+    "pest_events": 13,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 42,
+    "farm_name": "담양42농장",
+    "region": "담양 (전남)",
+    "latitude": 35.31275,
+    "longitude": 127.02633,
+    "avg_yield_kg": 41.58,
+    "total_yield_kg": 15218.8,
+    "pest_events": 19,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 43,
+    "farm_name": "완주43농장",
+    "region": "완주 (전북)",
+    "latitude": 35.88703,
+    "longitude": 127.12501,
+    "avg_yield_kg": 49.03,
+    "total_yield_kg": 17943.7,
+    "pest_events": 17,
+    "disease_events": 6
+  },
+  {
+    "farm_id": 44,
+    "farm_name": "밀양44농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.48933,
+    "longitude": 128.78728,
+    "avg_yield_kg": 36.96,
+    "total_yield_kg": 13527.7,
+    "pest_events": 20,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 45,
+    "farm_name": "논산45농장",
+    "region": "논산 (충남)",
+    "latitude": 36.16431,
+    "longitude": 127.11347,
+    "avg_yield_kg": 40.28,
+    "total_yield_kg": 14742.8,
+    "pest_events": 13,
+    "disease_events": 10
+  },
+  {
+    "farm_id": 46,
+    "farm_name": "담양46농장",
+    "region": "담양 (전남)",
+    "latitude": 35.27115,
+    "longitude": 126.97326,
+    "avg_yield_kg": 41.85,
+    "total_yield_kg": 15316.8,
+    "pest_events": 24,
+    "disease_events": 8
+  },
+  {
+    "farm_id": 47,
+    "farm_name": "담양47농장",
+    "region": "담양 (전남)",
+    "latitude": 35.30158,
+    "longitude": 126.95447,
+    "avg_yield_kg": 45.12,
+    "total_yield_kg": 16512.7,
+    "pest_events": 18,
+    "disease_events": 9
+  },
+  {
+    "farm_id": 48,
+    "farm_name": "밀양48농장",
+    "region": "밀양 (경남)",
+    "latitude": 35.50711,
+    "longitude": 128.74508,
+    "avg_yield_kg": 42.31,
+    "total_yield_kg": 15484.6,
+    "pest_events": 19,
+    "disease_events": 12
+  },
+  {
+    "farm_id": 49,
+    "farm_name": "완주49농장",
+    "region": "완주 (전북)",
+    "latitude": 35.92384,
+    "longitude": 127.13974,
+    "avg_yield_kg": 37.76,
+    "total_yield_kg": 13818.5,
+    "pest_events": 18,
+    "disease_events": 11
+  },
+  {
+    "farm_id": 50,
+    "farm_name": "완주50농장",
+    "region": "완주 (전북)",
+    "latitude": 35.87901,
+    "longitude": 127.12963,
+    "avg_yield_kg": 35.82,
+    "total_yield_kg": 13111.3,
+    "pest_events": 26,
+    "disease_events": 7
+  }
+];
+
+    const avgYieldValues = farmData.map(row => row.avg_yield_kg);
+    const avgYieldMin = Math.min(...avgYieldValues);
+    const avgYieldMax = Math.max(...avgYieldValues);
+
+    const farmSearch = document.getElementById("farmSearch");
+    const clearSearchButton = document.getElementById("clearSearch");
+    const resultStatus = document.getElementById("resultStatus");
+
+    function numberFormatter(decimals = 0) {
+      return function(cell) {
+        const value = Number(cell.getValue());
+
+        if (!Number.isFinite(value)) {
+          return "";
+        }
+
+        return value.toLocaleString("ko-KR", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      };
+    }
+
+    function avgYieldFormatter(cell) {
+      const value = Number(cell.getValue());
+
+      if (!Number.isFinite(value)) {
+        return "";
+      }
+
+      const range = avgYieldMax - avgYieldMin;
+      const ratio = range === 0
+        ? 1
+        : (value - avgYieldMin) / range;
+
+      // 값이 높을수록 명도를 낮춰 더 진한 초록색으로 표시
+      const lightness = 96 - ratio * 54;
+      const saturation = 42 + ratio * 18;
+      const textColor = ratio >= 0.58 ? "#ffffff" : "#173523";
+
+      const element = cell.getElement();
+      element.classList.add("avg-yield-cell");
+      element.style.backgroundColor =
+        `hsl(143 ${saturation}% ${lightness}%)`;
+      element.style.color = textColor;
+
+      return value.toLocaleString("ko-KR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    const table = new Tabulator("#farm-table", {
+      data: farmData,
+      index: "farm_id",
+      layout: "fitColumns",
+      responsiveLayout: "collapse",
+      height: "620px",
+      pagination: true,
+      paginationSize: 15,
+      paginationSizeSelector: [10, 15, 25, 50],
+      paginationCounter: "rows",
+      movableColumns: false,
+      placeholder: "검색 조건에 맞는 농장이 없습니다.",
+      initialSort: [
+        {
+          column: "farm_id",
+          dir: "asc"
+        }
+      ],
+      columns: [
+        {
+          title: "농장 ID",
+          field: "farm_id",
+          sorter: "number",
+          hozAlign: "right",
+          headerHozAlign: "center",
+          width: 92
+        },
+        {
+          title: "농장명",
+          field: "farm_name",
+          sorter: "string",
+          minWidth: 145,
+          frozen: true
+        },
+        {
+          title: "지역",
+          field: "region",
+          sorter: "string",
+          minWidth: 120
+        },
+        {
+          title: "위도",
+          field: "latitude",
+          sorter: "number",
+          hozAlign: "right",
+          formatter: numberFormatter(5),
+          minWidth: 112
+        },
+        {
+          title: "경도",
+          field: "longitude",
+          sorter: "number",
+          hozAlign: "right",
+          formatter: numberFormatter(5),
+          minWidth: 112
+        },
+        {
+          title: "평균 수확량(kg)",
+          field: "avg_yield_kg",
+          sorter: "number",
+          hozAlign: "right",
+          headerHozAlign: "center",
+          formatter: avgYieldFormatter,
+          minWidth: 145
+        },
+        {
+          title: "총 수확량(kg)",
+          field: "total_yield_kg",
+          sorter: "number",
+          hozAlign: "right",
+          headerHozAlign: "center",
+          formatter: numberFormatter(1),
+          minWidth: 145
+        },
+        {
+          title: "병해충 발생",
+          field: "pest_events",
+          sorter: "number",
+          hozAlign: "right",
+          headerHozAlign: "center",
+          minWidth: 116
+        },
+        {
+          title: "질병 발생",
+          field: "disease_events",
+          sorter: "number",
+          hozAlign: "right",
+          headerHozAlign: "center",
+          minWidth: 108
+        }
+      ]
+    });
+
+    function updateSearch() {
+      const keyword = farmSearch.value.trim();
+
+      if (keyword === "") {
+        table.clearFilter(true);
+        resultStatus.textContent = `전체 ${farmData.length}개 농장`;
+        return;
+      }
+
+      table.setFilter("farm_name", "like", keyword);
+
+      window.setTimeout(() => {
+        const filteredCount = table.getDataCount("active");
+
+        resultStatus.textContent =
+          `"${keyword}" 검색 결과 ${filteredCount}개 농장`;
+      }, 0);
+    }
+
+    farmSearch.addEventListener("input", updateSearch);
+
+    farmSearch.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        farmSearch.value = "";
+        updateSearch();
+        farmSearch.focus();
+      }
+    });
+
+    clearSearchButton.addEventListener("click", () => {
+      farmSearch.value = "";
+      updateSearch();
+      farmSearch.focus();
+    });
+  </script>
+</body>
+</html>

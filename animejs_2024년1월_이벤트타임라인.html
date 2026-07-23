@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>2024년 1월 농장 이벤트 타임라인</title>
+
+  <!-- anime.js 3.2.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --background: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #172033;
+      --muted: #667085;
+      --border: #dce3ed;
+
+      --pest: #ef8c39;
+      --pest-soft: #fff2e6;
+      --pest-border: #f3b77e;
+
+      --disease: #c45d86;
+      --disease-soft: #fcebf2;
+      --disease-border: #dea0b9;
+
+      --accent: #4d67d8;
+      --accent-hover: #3f56bd;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(77, 103, 216, 0.08), transparent 34%),
+        var(--background);
+      font-family:
+        Pretendard,
+        "Noto Sans KR",
+        "Apple SD Gothic Neo",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      width: min(920px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 30px 0 72px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 22px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 14px 38px rgba(16, 24, 40, 0.07);
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 5vw, 42px);
+      line-height: 1.16;
+      letter-spacing: -0.045em;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      padding: 14px 15px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-soft);
+    }
+
+    .summary-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .summary-value {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .controls {
+      position: sticky;
+      top: 12px;
+      z-index: 30;
+      display: grid;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 10px 28px rgba(16, 24, 40, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .button {
+      min-width: 104px;
+      border: 0;
+      border-radius: 11px;
+      padding: 10px 16px;
+      color: #ffffff;
+      background: var(--accent);
+      font-weight: 800;
+      cursor: pointer;
+      transition:
+        background 140ms ease,
+        transform 140ms ease,
+        opacity 140ms ease;
+    }
+
+    .button:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .button.secondary {
+      min-width: 82px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .button.secondary:hover:not(:disabled) {
+      background: #f3f5f9;
+    }
+
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .speed-label select {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 30px 8px 10px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .progress-track {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e9edf4;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 80ms linear;
+    }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      gap: 13px;
+      padding-left: 32px;
+    }
+
+    .timeline::before {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 12px;
+      width: 2px;
+      border-radius: 999px;
+      background: #d9e0ea;
+      content: "";
+    }
+
+    .event-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+      min-height: 92px;
+      padding: 16px 18px;
+      border: 1px solid var(--event-border);
+      border-left: 6px solid var(--event-color);
+      border-radius: 15px;
+      background: var(--event-background);
+      box-shadow: 0 8px 20px rgba(16, 24, 40, 0.06);
+
+      opacity: 0;
+      transform: translateY(-42px) scale(0.985);
+      visibility: hidden;
+      will-change: transform, opacity;
+    }
+
+    .event-card::before {
+      position: absolute;
+      top: 34px;
+      left: -30px;
+      width: 14px;
+      height: 14px;
+      border: 4px solid var(--background);
+      border-radius: 50%;
+      background: var(--event-color);
+      content: "";
+    }
+
+    .event-card.pest {
+      --event-color: var(--pest);
+      --event-background: var(--pest-soft);
+      --event-border: var(--pest-border);
+    }
+
+    .event-card.disease {
+      --event-color: var(--disease);
+      --event-background: var(--disease-soft);
+      --event-border: var(--disease-border);
+    }
+
+    .event-date {
+      color: var(--event-color);
+      font-size: 14px;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+
+    .event-date small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .event-main {
+      min-width: 0;
+    }
+
+    .event-type {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 850;
+      letter-spacing: -0.025em;
+    }
+
+    .event-farm {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .yield {
+      min-width: 94px;
+      text-align: right;
+    }
+
+    .yield strong {
+      display: block;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+
+    .yield span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .empty-message {
+      display: none;
+      padding: 28px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+      background: #ffffff;
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100% - 20px, 920px);
+        padding-top: 16px;
+      }
+
+      .hero {
+        padding: 19px;
+        border-radius: 17px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        top: 6px;
+      }
+
+      .speed-label {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+      }
+
+      .event-card {
+        grid-template-columns: 1fr auto;
+        gap: 8px 12px;
+        padding: 14px 15px;
+      }
+
+      .event-date {
+        grid-column: 1 / -1;
+      }
+
+      .yield {
+        align-self: end;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .event-card {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Anime.js Event Timeline</p>
+        <h1>2024년 1월 농장 이벤트</h1>
+        <p class="subtitle">
+          CSV에서 2024년 1월 데이터만 추출해 날짜순으로 정렬했어.
+          재생 버튼을 누르면 이벤트 카드가 위에서 아래로 하나씩 나타난다.
+        </p>
+      </div>
+
+      <div class="summary" aria-label="이벤트 요약">
+        <div class="summary-card">
+          <span class="summary-label">전체 이벤트</span>
+          <strong class="summary-value" id="totalCount">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <span class="summary-label">병해충 발생</span>
+          <strong class="summary-value" id="pestCount">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <span class="summary-label">질병 발생</span>
+          <strong class="summary-value" id="diseaseCount">0</strong>
+        </div>
+      </div>
+
+      <div class="legend" aria-label="카드 색상 범례">
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--pest)"></span>
+          병해충 발생
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot" style="background: var(--disease)"></span>
+          질병 발생
+        </span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="애니메이션 제어">
+      <div class="control-row">
+        <button id="playButton" class="button" type="button">재생</button>
+        <button id="resetButton" class="button secondary" type="button">초기화</button>
+
+        <label class="speed-label" for="speedSelect">
+          재생 속도
+          <select id="speedSelect">
+            <option value="1.5">빠르게</option>
+            <option value="1" selected>보통</option>
+            <option value="0.65">천천히</option>
+          </select>
+        </label>
+      </div>
+
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="애니메이션 진행률"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <div class="status" aria-live="polite">
+        <span id="statusText">재생 버튼을 눌러 시작해.</span>
+        <span id="progressText">0 / 0</span>
+      </div>
+    </section>
+
+    <section id="timeline" class="timeline" aria-label="2024년 1월 이벤트 타임라인"></section>
+    <div id="emptyMessage" class="empty-message">표시할 이벤트가 없어.</div>
+  </main>
+
+  <script>
+    // 첨부 CSV에서 추출한 2024년 1월 데이터
+    const events = [
+  {
+    "date": "2024-01-01",
+    "farm_id": 19,
+    "event_type": "병해충 발생",
+    "yield_kg": 46.3
+  },
+  {
+    "date": "2024-01-02",
+    "farm_id": 41,
+    "event_type": "병해충 발생",
+    "yield_kg": 39.46
+  },
+  {
+    "date": "2024-01-02",
+    "farm_id": 45,
+    "event_type": "병해충 발생",
+    "yield_kg": 45.28
+  },
+  {
+    "date": "2024-01-02",
+    "farm_id": 47,
+    "event_type": "병해충 발생",
+    "yield_kg": 40.76
+  },
+  {
+    "date": "2024-01-02",
+    "farm_id": 48,
+    "event_type": "질병 발생",
+    "yield_kg": 36.19
+  },
+  {
+    "date": "2024-01-03",
+    "farm_id": 5,
+    "event_type": "질병 발생",
+    "yield_kg": 39.62
+  },
+  {
+    "date": "2024-01-03",
+    "farm_id": 18,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.86
+  },
+  {
+    "date": "2024-01-03",
+    "farm_id": 34,
+    "event_type": "병해충 발생",
+    "yield_kg": 48.45
+  },
+  {
+    "date": "2024-01-04",
+    "farm_id": 4,
+    "event_type": "질병 발생",
+    "yield_kg": 48.01
+  },
+  {
+    "date": "2024-01-04",
+    "farm_id": 48,
+    "event_type": "질병 발생",
+    "yield_kg": 37.91
+  },
+  {
+    "date": "2024-01-05",
+    "farm_id": 9,
+    "event_type": "병해충 발생",
+    "yield_kg": 49.49
+  },
+  {
+    "date": "2024-01-05",
+    "farm_id": 18,
+    "event_type": "질병 발생",
+    "yield_kg": 35.27
+  },
+  {
+    "date": "2024-01-05",
+    "farm_id": 42,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.24
+  },
+  {
+    "date": "2024-01-05",
+    "farm_id": 45,
+    "event_type": "병해충 발생",
+    "yield_kg": 36.55
+  },
+  {
+    "date": "2024-01-05",
+    "farm_id": 45,
+    "event_type": "질병 발생",
+    "yield_kg": 36.55
+  },
+  {
+    "date": "2024-01-06",
+    "farm_id": 4,
+    "event_type": "질병 발생",
+    "yield_kg": 45.61
+  },
+  {
+    "date": "2024-01-06",
+    "farm_id": 26,
+    "event_type": "병해충 발생",
+    "yield_kg": 44.27
+  },
+  {
+    "date": "2024-01-07",
+    "farm_id": 25,
+    "event_type": "병해충 발생",
+    "yield_kg": 44.73
+  },
+  {
+    "date": "2024-01-07",
+    "farm_id": 28,
+    "event_type": "병해충 발생",
+    "yield_kg": 39.23
+  },
+  {
+    "date": "2024-01-07",
+    "farm_id": 35,
+    "event_type": "질병 발생",
+    "yield_kg": 42.72
+  },
+  {
+    "date": "2024-01-07",
+    "farm_id": 46,
+    "event_type": "병해충 발생",
+    "yield_kg": 41.81
+  },
+  {
+    "date": "2024-01-08",
+    "farm_id": 22,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.5
+  },
+  {
+    "date": "2024-01-08",
+    "farm_id": 37,
+    "event_type": "병해충 발생",
+    "yield_kg": 46.28
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 2,
+    "event_type": "병해충 발생",
+    "yield_kg": 39.85
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 5,
+    "event_type": "병해충 발생",
+    "yield_kg": 45.02
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 10,
+    "event_type": "병해충 발생",
+    "yield_kg": 31.06
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 38,
+    "event_type": "병해충 발생",
+    "yield_kg": 37.21
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 41,
+    "event_type": "병해충 발생",
+    "yield_kg": 33.55
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 42,
+    "event_type": "병해충 발생",
+    "yield_kg": 37.76
+  },
+  {
+    "date": "2024-01-09",
+    "farm_id": 49,
+    "event_type": "병해충 발생",
+    "yield_kg": 30.01
+  },
+  {
+    "date": "2024-01-10",
+    "farm_id": 3,
+    "event_type": "병해충 발생",
+    "yield_kg": 35.53
+  },
+  {
+    "date": "2024-01-10",
+    "farm_id": 7,
+    "event_type": "병해충 발생",
+    "yield_kg": 38.76
+  },
+  {
+    "date": "2024-01-10",
+    "farm_id": 41,
+    "event_type": "질병 발생",
+    "yield_kg": 40.86
+  },
+  {
+    "date": "2024-01-11",
+    "farm_id": 3,
+    "event_type": "질병 발생",
+    "yield_kg": 34.9
+  },
+  {
+    "date": "2024-01-11",
+    "farm_id": 4,
+    "event_type": "질병 발생",
+    "yield_kg": 49.12
+  },
+  {
+    "date": "2024-01-11",
+    "farm_id": 28,
+    "event_type": "병해충 발생",
+    "yield_kg": 30.47
+  },
+  {
+    "date": "2024-01-11",
+    "farm_id": 44,
+    "event_type": "병해충 발생",
+    "yield_kg": 32.09
+  },
+  {
+    "date": "2024-01-12",
+    "farm_id": 28,
+    "event_type": "질병 발생",
+    "yield_kg": 33.37
+  },
+  {
+    "date": "2024-01-12",
+    "farm_id": 36,
+    "event_type": "병해충 발생",
+    "yield_kg": 30.47
+  },
+  {
+    "date": "2024-01-12",
+    "farm_id": 48,
+    "event_type": "질병 발생",
+    "yield_kg": 42.02
+  },
+  {
+    "date": "2024-01-13",
+    "farm_id": 6,
+    "event_type": "병해충 발생",
+    "yield_kg": 33.79
+  },
+  {
+    "date": "2024-01-13",
+    "farm_id": 17,
+    "event_type": "병해충 발생",
+    "yield_kg": 49.04
+  },
+  {
+    "date": "2024-01-13",
+    "farm_id": 21,
+    "event_type": "병해충 발생",
+    "yield_kg": 46.04
+  },
+  {
+    "date": "2024-01-13",
+    "farm_id": 30,
+    "event_type": "질병 발생",
+    "yield_kg": 46.06
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 11,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.62
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 16,
+    "event_type": "병해충 발생",
+    "yield_kg": 48.32
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 26,
+    "event_type": "질병 발생",
+    "yield_kg": 47.91
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 32,
+    "event_type": "병해충 발생",
+    "yield_kg": 41.54
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 36,
+    "event_type": "질병 발생",
+    "yield_kg": 24.61
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 41,
+    "event_type": "병해충 발생",
+    "yield_kg": 35.61
+  },
+  {
+    "date": "2024-01-14",
+    "farm_id": 47,
+    "event_type": "질병 발생",
+    "yield_kg": 38.04
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 2,
+    "event_type": "질병 발생",
+    "yield_kg": 41.03
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 5,
+    "event_type": "질병 발생",
+    "yield_kg": 46.85
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 11,
+    "event_type": "병해충 발생",
+    "yield_kg": 45.9
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 15,
+    "event_type": "질병 발생",
+    "yield_kg": 35.81
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 28,
+    "event_type": "질병 발생",
+    "yield_kg": 36.47
+  },
+  {
+    "date": "2024-01-15",
+    "farm_id": 33,
+    "event_type": "질병 발생",
+    "yield_kg": 34.77
+  },
+  {
+    "date": "2024-01-16",
+    "farm_id": 7,
+    "event_type": "병해충 발생",
+    "yield_kg": 37.37
+  },
+  {
+    "date": "2024-01-16",
+    "farm_id": 43,
+    "event_type": "병해충 발생",
+    "yield_kg": 44.77
+  },
+  {
+    "date": "2024-01-17",
+    "farm_id": 5,
+    "event_type": "병해충 발생",
+    "yield_kg": 43.61
+  },
+  {
+    "date": "2024-01-17",
+    "farm_id": 11,
+    "event_type": "병해충 발생",
+    "yield_kg": 38.03
+  },
+  {
+    "date": "2024-01-17",
+    "farm_id": 16,
+    "event_type": "질병 발생",
+    "yield_kg": 42.07
+  },
+  {
+    "date": "2024-01-17",
+    "farm_id": 17,
+    "event_type": "병해충 발생",
+    "yield_kg": 43.73
+  },
+  {
+    "date": "2024-01-17",
+    "farm_id": 44,
+    "event_type": "병해충 발생",
+    "yield_kg": 32.91
+  },
+  {
+    "date": "2024-01-18",
+    "farm_id": 32,
+    "event_type": "질병 발생",
+    "yield_kg": 27.75
+  },
+  {
+    "date": "2024-01-18",
+    "farm_id": 37,
+    "event_type": "질병 발생",
+    "yield_kg": 48.27
+  },
+  {
+    "date": "2024-01-19",
+    "farm_id": 25,
+    "event_type": "병해충 발생",
+    "yield_kg": 41.97
+  },
+  {
+    "date": "2024-01-20",
+    "farm_id": 1,
+    "event_type": "질병 발생",
+    "yield_kg": 38.6
+  },
+  {
+    "date": "2024-01-20",
+    "farm_id": 13,
+    "event_type": "질병 발생",
+    "yield_kg": 46.42
+  },
+  {
+    "date": "2024-01-21",
+    "farm_id": 29,
+    "event_type": "병해충 발생",
+    "yield_kg": 50.61
+  },
+  {
+    "date": "2024-01-22",
+    "farm_id": 17,
+    "event_type": "병해충 발생",
+    "yield_kg": 52.66
+  },
+  {
+    "date": "2024-01-22",
+    "farm_id": 38,
+    "event_type": "질병 발생",
+    "yield_kg": 36.9
+  },
+  {
+    "date": "2024-01-22",
+    "farm_id": 41,
+    "event_type": "병해충 발생",
+    "yield_kg": 36.53
+  },
+  {
+    "date": "2024-01-22",
+    "farm_id": 42,
+    "event_type": "질병 발생",
+    "yield_kg": 41.4
+  },
+  {
+    "date": "2024-01-22",
+    "farm_id": 47,
+    "event_type": "질병 발생",
+    "yield_kg": 44.21
+  },
+  {
+    "date": "2024-01-23",
+    "farm_id": 16,
+    "event_type": "질병 발생",
+    "yield_kg": 33.11
+  },
+  {
+    "date": "2024-01-23",
+    "farm_id": 47,
+    "event_type": "병해충 발생",
+    "yield_kg": 43.44
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 9,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.13
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 10,
+    "event_type": "병해충 발생",
+    "yield_kg": 42.4
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 32,
+    "event_type": "병해충 발생",
+    "yield_kg": 41.81
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 33,
+    "event_type": "병해충 발생",
+    "yield_kg": 38.05
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 38,
+    "event_type": "병해충 발생",
+    "yield_kg": 30.2
+  },
+  {
+    "date": "2024-01-24",
+    "farm_id": 47,
+    "event_type": "병해충 발생",
+    "yield_kg": 45.28
+  },
+  {
+    "date": "2024-01-25",
+    "farm_id": 23,
+    "event_type": "질병 발생",
+    "yield_kg": 30.68
+  },
+  {
+    "date": "2024-01-25",
+    "farm_id": 29,
+    "event_type": "질병 발생",
+    "yield_kg": 43.7
+  },
+  {
+    "date": "2024-01-25",
+    "farm_id": 31,
+    "event_type": "질병 발생",
+    "yield_kg": 37.77
+  },
+  {
+    "date": "2024-01-26",
+    "farm_id": 29,
+    "event_type": "질병 발생",
+    "yield_kg": 38.72
+  },
+  {
+    "date": "2024-01-26",
+    "farm_id": 50,
+    "event_type": "병해충 발생",
+    "yield_kg": 26.78
+  },
+  {
+    "date": "2024-01-27",
+    "farm_id": 10,
+    "event_type": "질병 발생",
+    "yield_kg": 30.78
+  },
+  {
+    "date": "2024-01-27",
+    "farm_id": 33,
+    "event_type": "병해충 발생",
+    "yield_kg": 38.86
+  },
+  {
+    "date": "2024-01-27",
+    "farm_id": 35,
+    "event_type": "질병 발생",
+    "yield_kg": 40.2
+  },
+  {
+    "date": "2024-01-27",
+    "farm_id": 45,
+    "event_type": "질병 발생",
+    "yield_kg": 37.28
+  },
+  {
+    "date": "2024-01-28",
+    "farm_id": 38,
+    "event_type": "질병 발생",
+    "yield_kg": 40.83
+  },
+  {
+    "date": "2024-01-29",
+    "farm_id": 14,
+    "event_type": "병해충 발생",
+    "yield_kg": 46.3
+  },
+  {
+    "date": "2024-01-29",
+    "farm_id": 40,
+    "event_type": "병해충 발생",
+    "yield_kg": 41.74
+  },
+  {
+    "date": "2024-01-29",
+    "farm_id": 44,
+    "event_type": "질병 발생",
+    "yield_kg": 32.16
+  },
+  {
+    "date": "2024-01-30",
+    "farm_id": 9,
+    "event_type": "병해충 발생",
+    "yield_kg": 44.11
+  },
+  {
+    "date": "2024-01-30",
+    "farm_id": 34,
+    "event_type": "질병 발생",
+    "yield_kg": 43.4
+  },
+  {
+    "date": "2024-01-31",
+    "farm_id": 15,
+    "event_type": "병해충 발생",
+    "yield_kg": 37.62
+  }
+];
+
+    const timelineElement = document.getElementById("timeline");
+    const emptyMessage = document.getElementById("emptyMessage");
+    const playButton = document.getElementById("playButton");
+    const resetButton = document.getElementById("resetButton");
+    const speedSelect = document.getElementById("speedSelect");
+    const progressBar = document.getElementById("progressBar");
+    const progressTrack = document.querySelector(".progress-track");
+    const progressText = document.getElementById("progressText");
+    const statusText = document.getElementById("statusText");
+
+    const totalCount = document.getElementById("totalCount");
+    const pestCount = document.getElementById("pestCount");
+    const diseaseCount = document.getElementById("diseaseCount");
+
+    let animation = null;
+    let completedCards = 0;
+
+    const typeClassMap = {
+      "병해충 발생": "pest",
+      "질병 발생": "disease"
+    };
+
+    const typeIconMap = {
+      "병해충 발생": "🐛",
+      "질병 발생": "🩺"
+    };
+
+    const weekdayFormatter = new Intl.DateTimeFormat("ko-KR", {
+      weekday: "short"
+    });
+
+    const numberFormatter = new Intl.NumberFormat("ko-KR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 2
+    });
+
+    function getWeekday(dateText) {
+      const date = new Date(`${dateText}T00:00:00`);
+      return weekdayFormatter.format(date);
+    }
+
+    function renderCards() {
+      timelineElement.innerHTML = "";
+
+      if (events.length === 0) {
+        timelineElement.style.display = "none";
+        emptyMessage.style.display = "block";
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      events.forEach((event, index) => {
+        const article = document.createElement("article");
+        const eventClass = typeClassMap[event.event_type] || "pest";
+
+        article.className = `event-card ${eventClass}`;
+        article.dataset.index = index;
+
+        article.innerHTML = `
+          <div class="event-date">
+            ${event.date}
+            <small>${getWeekday(event.date)}</small>
+          </div>
+
+          <div class="event-main">
+            <h2 class="event-type">
+              ${typeIconMap[event.event_type] || "●"} ${event.event_type}
+            </h2>
+            <p class="event-farm">농장 ${String(event.farm_id).padStart(2, "0")}</p>
+          </div>
+
+          <div class="yield">
+            <strong>${numberFormatter.format(event.yield_kg)}</strong>
+            <span>수확량 kg</span>
+          </div>
+        `;
+
+        fragment.appendChild(article);
+      });
+
+      timelineElement.appendChild(fragment);
+    }
+
+    function updateSummary() {
+      const pestEvents = events.filter(
+        event => event.event_type === "병해충 발생"
+      ).length;
+
+      const diseaseEvents = events.filter(
+        event => event.event_type === "질병 발생"
+      ).length;
+
+      totalCount.textContent = events.length;
+      pestCount.textContent = pestEvents;
+      diseaseCount.textContent = diseaseEvents;
+      progressText.textContent = `0 / ${events.length}`;
+    }
+
+    function setProgress(value, currentCount) {
+      const normalizedValue = Math.max(0, Math.min(100, value));
+
+      progressBar.style.width = `${normalizedValue}%`;
+      progressTrack.setAttribute("aria-valuenow", String(Math.round(normalizedValue)));
+      progressText.textContent = `${currentCount} / ${events.length}`;
+    }
+
+    function resetAnimation() {
+      if (animation) {
+        animation.pause();
+        animation = null;
+      }
+
+      completedCards = 0;
+
+      anime.set(".event-card", {
+        opacity: 0,
+        translateY: -42,
+        scale: 0.985
+      });
+
+      document.querySelectorAll(".event-card").forEach(card => {
+        card.style.visibility = "hidden";
+      });
+
+      setProgress(0, 0);
+
+      playButton.disabled = false;
+      playButton.textContent = "재생";
+      statusText.textContent = "재생 버튼을 눌러 시작해.";
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+
+    function playTimeline() {
+      if (!events.length || animation) return;
+
+      const speedMultiplier = Number(speedSelect.value);
+      const duration = Math.round(520 / speedMultiplier);
+      const delayStep = Math.round(105 / speedMultiplier);
+      const cards = Array.from(document.querySelectorAll(".event-card"));
+
+      playButton.disabled = true;
+      playButton.textContent = "재생 중";
+      speedSelect.disabled = true;
+      statusText.textContent = "날짜순으로 이벤트를 표시하는 중이야.";
+
+      cards.forEach(card => {
+        card.style.visibility = "visible";
+      });
+
+      completedCards = 0;
+
+      animation = anime({
+        targets: cards,
+        opacity: [0, 1],
+        translateY: [-42, 0],
+        scale: [0.985, 1],
+        duration,
+        delay: anime.stagger(delayStep),
+        easing: "easeOutCubic",
+
+        update: anim => {
+          setProgress(anim.progress, completedCards);
+        },
+
+        changeComplete: anim => {
+          if (!anim.animatables || anim.animatables.length === 0) return;
+
+          completedCards = Math.min(completedCards + 1, events.length);
+          setProgress(
+            (completedCards / events.length) * 100,
+            completedCards
+          );
+
+          const currentCard = cards[completedCards - 1];
+
+          if (
+            currentCard &&
+            completedCards % 8 === 0 &&
+            completedCards < events.length
+          ) {
+            currentCard.scrollIntoView({
+              behavior: "smooth",
+              block: "center"
+            });
+          }
+        },
+
+        complete: () => {
+          completedCards = events.length;
+          setProgress(100, events.length);
+
+          statusText.textContent = "2024년 1월 이벤트를 모두 표시했어.";
+          playButton.disabled = false;
+          playButton.textContent = "다시 재생";
+          speedSelect.disabled = false;
+          animation = null;
+        }
+      });
+    }
+
+    playButton.addEventListener("click", () => {
+      const cardsAreVisible = Array.from(
+        document.querySelectorAll(".event-card")
+      ).every(card => Number(getComputedStyle(card).opacity) > 0.99);
+
+      if (cardsAreVisible) {
+        resetAnimation();
+
+        window.setTimeout(() => {
+          playTimeline();
+        }, 180);
+
+        return;
+      }
+
+      playTimeline();
+    });
+
+    resetButton.addEventListener("click", () => {
+      speedSelect.disabled = false;
+      resetAnimation();
+    });
+
+    renderCards();
+    updateSummary();
+    resetAnimation();
+  </script>
+</body>
+</html>

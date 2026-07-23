@@ -1,0 +1,273 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>딸기 일별 평균 수확량</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      background: #f7f8fb;
+      font-family:
+        Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, "Noto Sans KR", Arial, sans-serif;
+      color: #1f2937;
+    }
+
+    .chart-card {
+      width: min(1200px, 100%);
+      margin: 0 auto;
+      padding: 24px 24px 14px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+    }
+
+    .chart-description {
+      margin: 8px 0 6px;
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #yieldChart {
+      min-height: 500px;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px;
+      }
+
+      .chart-card {
+        padding: 18px 12px 8px;
+        border-radius: 14px;
+      }
+
+      .chart-title {
+        font-size: 20px;
+      }
+
+      #yieldChart {
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="chart-card">
+    <h1 class="chart-title">딸기 일별 평균 수확량</h1>
+
+    <p class="chart-description">
+      50개 농장의 yield_kg를 date 기준으로 그룹핑한 2024년 일별 평균값
+      (총 366일)
+    </p>
+
+    <div id="yieldChart"></div>
+  </main>
+
+  <script>
+    /*
+      원본 CSV 검증 결과
+      - 농장: 50개
+      - 날짜: 2024-01-01 ~ 2024-12-31
+      - 원본 행: 18,300개
+      - date별 yield_kg 평균: 366개
+
+      아래 배열에는 날짜별 평균 수확량만 직접 저장했다.
+      순서는 2024-01-01부터 2024-12-31까지다.
+    */
+    const averageYields = [
+      44.2078, 43.1412, 43.9204, 43.1540, 42.8566, 43.8298, 43.5130, 42.8180, 43.1772, 43.4890,
+      43.2456, 43.8286, 43.7716, 43.1122, 43.3442, 43.3448, 43.3180, 42.4354, 43.8240, 43.9490,
+      43.7708, 43.3874, 43.3984, 43.8344, 43.5118, 43.5250, 43.8956, 44.1284, 42.9908, 43.4122,
+      43.0656, 43.8470, 42.2650, 43.5166, 43.0676, 43.5462, 43.5524, 43.5824, 43.5632, 42.7312,
+      42.9336, 43.0474, 43.9672, 43.4628, 43.6930, 43.3672, 43.4882, 43.9874, 43.4620, 43.5336,
+      44.4144, 42.7668, 43.9270, 42.5686, 43.3316, 44.0024, 43.4666, 43.2258, 43.9044, 43.5756,
+      43.4022, 42.8790, 43.7806, 44.3012, 42.7694, 43.5950, 43.7552, 43.4264, 43.3326, 42.7164,
+      43.0540, 42.8032, 43.8690, 44.0330, 42.9768, 43.6778, 43.4784, 43.0572, 43.8952, 43.2790,
+      43.4244, 43.5306, 43.5166, 42.9220, 43.0240, 43.9618, 42.7444, 43.5358, 43.8204, 43.0846,
+      44.2372, 43.5872, 43.0508, 42.8442, 43.4368, 43.6524, 43.9636, 42.8068, 43.9494, 44.0468,
+      43.5058, 43.2948, 43.5486, 43.7992, 43.6190, 43.0278, 44.0146, 43.4606, 44.1422, 44.0628,
+      43.6442, 43.2270, 43.4402, 43.9422, 42.8906, 43.9730, 43.3916, 43.2022, 43.0676, 43.9336,
+      43.4952, 42.6602, 43.0384, 43.3558, 43.5554, 43.4022, 42.9332, 43.7438, 43.3888, 44.8024,
+      42.9252, 43.0200, 43.5450, 42.6172, 43.6934, 42.7366, 42.9360, 44.0718, 43.8708, 43.0298,
+      43.4500, 43.4384, 43.1494, 44.4490, 43.7322, 43.6934, 43.5592, 43.0930, 43.5674, 43.7064,
+      42.5940, 43.4600, 43.7902, 43.9546, 43.9898, 43.5456, 42.5918, 43.5210, 43.3670, 43.9268,
+      43.1220, 43.7364, 42.7750, 42.9684, 42.3914, 43.4628, 42.8348, 43.9230, 43.2710, 43.2276,
+      43.6398, 44.5558, 43.5392, 43.5132, 43.6488, 43.0864, 43.6324, 44.4582, 44.0742, 44.2752,
+      44.7268, 43.4672, 43.8146, 43.3416, 43.6302, 44.1614, 42.8756, 42.8772, 43.9642, 43.3264,
+      42.8704, 43.1698, 43.2590, 43.5444, 42.1538, 43.7244, 42.8912, 43.6440, 44.0492, 42.5150,
+      43.2252, 43.0366, 43.2712, 43.7884, 44.3118, 44.1524, 42.8668, 43.1364, 44.1072, 43.2680,
+      43.1756, 43.6910, 43.6216, 42.9712, 43.6582, 44.3526, 43.1806, 43.6936, 44.4554, 43.6992,
+      42.8084, 42.9346, 43.2664, 43.9016, 42.7146, 43.2440, 42.9852, 43.6340, 43.6892, 43.6544,
+      43.2472, 43.0140, 43.6376, 44.2488, 42.7032, 43.9770, 43.3992, 43.2116, 43.8696, 42.5188,
+      43.6926, 43.5946, 43.7392, 44.1698, 43.6596, 43.6990, 44.0670, 42.9308, 42.5570, 43.6064,
+      42.8518, 43.0068, 42.9726, 44.1772, 44.2830, 43.6120, 43.1994, 43.3312, 43.5252, 43.6106,
+      42.7022, 42.9990, 43.8004, 43.4286, 43.8386, 43.2768, 43.8370, 42.9936, 43.8716, 43.4960,
+      43.7796, 42.8224, 43.3158, 44.1404, 42.7794, 43.1484, 44.1456, 42.9390, 42.9318, 43.4464,
+      43.3464, 42.6304, 43.8534, 44.1798, 43.6070, 44.6612, 42.8486, 43.4478, 43.5780, 42.9142,
+      43.6714, 43.6178, 43.9800, 44.0374, 43.3614, 43.3722, 44.0128, 43.6430, 43.1984, 43.1902,
+      43.8546, 43.8948, 43.2660, 43.7692, 44.1784, 43.2434, 43.1340, 43.7514, 43.5752, 43.6382,
+      44.2120, 44.2676, 43.2058, 43.1958, 44.5200, 43.9396, 43.6052, 43.9736, 42.3060, 43.4452,
+      43.4280, 43.9434, 44.1600, 42.9448, 44.0598, 43.9970, 43.7052, 43.2720, 43.1458, 42.8680,
+      43.1696, 43.7608, 42.8166, 42.9232, 43.2330, 43.8994, 43.9266, 43.8944, 42.7188, 43.1744,
+      43.1960, 43.3774, 42.8134, 43.4388, 44.1670, 43.0972, 43.9280, 44.1748, 43.3576, 43.6212,
+      43.4684, 43.6104, 43.0110, 43.8046, 43.2396, 43.7000, 44.3050, 43.3884, 43.4850, 43.3344,
+      43.1938, 43.2256, 43.4754, 43.0300, 43.0900, 43.3772
+    ];
+
+    const startDateUtc = Date.UTC(2024, 0, 1);
+
+    const dailyAverageYield = averageYields.map((yieldKg, index) => ({
+      x: startDateUtc + index * 24 * 60 * 60 * 1000,
+      y: yieldKg
+    }));
+
+    const chartOptions = {
+      chart: {
+        type: "line",
+        height: 500,
+        fontFamily:
+          'Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", Arial, sans-serif',
+        toolbar: {
+          show: true
+        },
+        zoom: {
+          enabled: true,
+          type: "x",
+          autoScaleYaxis: true
+        }
+      },
+
+      series: [
+        {
+          name: "평균 수확량",
+          data: dailyAverageYield
+        }
+      ],
+
+      colors: ["#e11d48"],
+
+      stroke: {
+        curve: "smooth",
+        width: 2.5
+      },
+
+      markers: {
+        size: 0,
+        hover: {
+          size: 5
+        }
+      },
+
+      dataLabels: {
+        enabled: false
+      },
+
+      grid: {
+        borderColor: "#e5e7eb",
+        strokeDashArray: 4
+      },
+
+      xaxis: {
+        type: "datetime",
+        title: {
+          text: "날짜"
+        },
+        labels: {
+          datetimeUTC: true,
+          hideOverlappingLabels: true,
+          rotate: -35,
+          formatter: function (_value, timestamp) {
+            return new Date(timestamp).toLocaleDateString("ko-KR", {
+              timeZone: "UTC",
+              month: "2-digit",
+              day: "2-digit"
+            });
+          }
+        }
+      },
+
+      yaxis: {
+        title: {
+          text: "평균 수확량 (kg)"
+        },
+        labels: {
+          formatter: function (value) {
+            return value.toFixed(1);
+          }
+        }
+      },
+
+      tooltip: {
+        x: {
+          formatter: function (value) {
+            return new Date(value).toLocaleDateString("ko-KR", {
+              timeZone: "UTC",
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            });
+          }
+        },
+        y: {
+          formatter: function (value) {
+            return value.toFixed(2) + " kg";
+          }
+        }
+      },
+
+      legend: {
+        position: "top",
+        horizontalAlign: "right"
+      },
+
+      responsive: [
+        {
+          breakpoint: 640,
+          options: {
+            chart: {
+              height: 420
+            },
+            legend: {
+              position: "bottom",
+              horizontalAlign: "center"
+            },
+            xaxis: {
+              labels: {
+                rotate: -45
+              }
+            }
+          }
+        }
+      ]
+    };
+
+    const chart = new ApexCharts(
+      document.querySelector("#yieldChart"),
+      chartOptions
+    );
+
+    chart.render();
+  </script>
+</body>
+</html>
